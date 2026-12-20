@@ -1,10 +1,11 @@
 name: Build ZhorikClient 1.21.4
+run-name: Build ZhorikClient from v1.3.2
 
 on:
   push:
     branches: [main]
     paths:
-      - "ZhorikClient-1.21.4-src-v*.zip"
+      - "ZhorikClient-1.21.4-src-v1.3.2.zip"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -18,17 +19,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Choose and unpack source ZIP
+      - name: Verify and unpack v1.3.2 source
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "ZhorikClient-1.21.4-src-v1.3.2.zip" ]; then
-            ZIP_FILE="ZhorikClient-1.21.4-src-v1.3.2.zip"
-          elif [ -f "ZhorikClient-1.21.4-src-v1.2.3.zip" ]; then
-            echo "::warning::v1.3.2 ZIP is not in the repository yet; building the existing v1.2.3 archive."
-            ZIP_FILE="ZhorikClient-1.21.4-src-v1.2.3.zip"
-          else
-            echo "::error::No ZhorikClient source ZIP found in the repository root."
+          ZIP_FILE="ZhorikClient-1.21.4-src-v1.3.2.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "::error::Missing $ZIP_FILE in the repository root."
             exit 1
           fi
           mkdir -p extracted
@@ -40,8 +37,12 @@ jobs:
           fi
           PROJECT_DIR="$(dirname "$BUILD_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "SOURCE_ARCHIVE=$ZIP_FILE" >> "$GITHUB_ENV"
           echo "Building from $ZIP_FILE ($PROJECT_DIR)"
+          {
+            echo "## ZhorikClient 1.21.4"
+            echo "Source archive: `$ZIP_FILE`"
+            echo "Project directory: `$PROJECT_DIR`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
         uses: actions/setup-java@v5
@@ -74,7 +75,7 @@ jobs:
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ZhorikClient-1.21.4
+          name: ZhorikClient-1.21.4-v1.3.2
           path: |
             extracted/**/build/libs/*.jar
             !extracted/**/build/libs/*-sources.jar
