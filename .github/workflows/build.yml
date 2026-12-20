@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t SOURCE_ZIPS < <(find . -maxdepth 1 -type f -name 'ZhorikClient-1.21.4-src-*.zip' -printf '%f\\n' | sort -V)
+          mapfile -t SOURCE_ZIPS < <(find . -maxdepth 1 -type f -name 'ZhorikClient-1.21.4-src-*.zip' -printf '%f\n' | sort -V)
           if [ "${#SOURCE_ZIPS[@]}" -eq 0 ]; then
             echo "::error::No ZhorikClient 1.21.4 source ZIP found in repository root."
             exit 1
