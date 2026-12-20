@@ -1,11 +1,11 @@
 name: Build ZhorikClient 1.21.4
-run-name: Build ZhorikClient from v1.3.2
+run-name: Build ZhorikClient from latest source ZIP
 
 on:
   push:
     branches: [main]
     paths:
-      - "ZhorikClient-1.21.4-src-v1.3.2.zip"
+      - "ZhorikClient-1.21.4-src-*.zip"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -19,25 +19,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify and unpack v1.3.2 source
+      - name: Find and unpack latest source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="ZhorikClient-1.21.4-src-v1.3.2.zip"
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "::error::Missing $ZIP_FILE in the repository root."
+          mapfile -t SOURCE_ZIPS < <(find . -maxdepth 1 -type f -name 'ZhorikClient-1.21.4-src-*.zip' -printf '%f\\n' | sort -V)
+          if [ "${#SOURCE_ZIPS[@]}" -eq 0 ]; then
+            echo "::error::No ZhorikClient 1.21.4 source ZIP found in repository root."
             exit 1
           fi
+
+          ZIP_FILE="${SOURCE_ZIPS[-1]}"
+          VERSION="${ZIP_FILE#*src-}"
+          VERSION="${VERSION%.zip}"
           mkdir -p extracted
           unzip -q -o "$ZIP_FILE" -d extracted
+
           BUILD_FILE="$(find extracted -type f -name build.gradle -print -quit)"
           if [ -z "$BUILD_FILE" ]; then
             echo "::error::No build.gradle found inside $ZIP_FILE."
             exit 1
           fi
+
           PROJECT_DIR="$(dirname "$BUILD_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Building from $ZIP_FILE ($PROJECT_DIR)"
+          echo "BUILD_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building $ZIP_FILE from $PROJECT_DIR"
           {
             echo "## ZhorikClient 1.21.4"
             echo "Source archive: `$ZIP_FILE`"
@@ -51,19 +58,10 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.12
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.12"
-
-      - name: Apply Minecraft 1.21.4 compatibility patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          TARGET_FILE="$PROJECT_DIR/src/main/java/dev/aether/panel/combat/TargetEsp.java"
-          if [ -f "$TARGET_FILE" ]; then
-            sed -i 's/getTickProgress(true)/getTickDelta(true)/g' "$TARGET_FILE"
-          fi
 
       - name: Build mod
         shell: bash
@@ -75,7 +73,7 @@ jobs:
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
         with:
-          name: ZhorikClient-1.21.4-v1.3.2
+          name: ZhorikClient-1.21.4-v${{ env.BUILD_VERSION }}
           path: |
             extracted/**/build/libs/*.jar
             !extracted/**/build/libs/*-sources.jar
