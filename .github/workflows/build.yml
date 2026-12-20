@@ -42,6 +42,16 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Found Gradle project at: $PROJECT_DIR"
 
+      - name: Patch Minecraft 1.21.4 tick API name
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET_FILE="$PROJECT_DIR/src/main/java/dev/aether/panel/combat/TargetEsp.java"
+          test -f "$TARGET_FILE" || { echo "::error::TargetEsp.java not found at $TARGET_FILE"; exit 1; }
+          sed -i 's/getTickProgress(true)/getTickDelta(true)/g' "$TARGET_FILE"
+          grep -q 'getTickDelta(true)' "$TARGET_FILE" || { echo "::error::Tick API patch was not applied"; exit 1; }
+          echo "Applied 1.21.4 RenderTickCounter compatibility patch."
+
       - name: Build with Gradle
         shell: bash
         run: |
