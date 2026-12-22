@@ -1,0 +1,28 @@
+name: Export legacy source
+on:
+  push:
+    paths:
+      - ".github/workflows/export-legacy-source.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v1.3.6 source archive
+        run: |
+          set -euo pipefail
+          archive="ZhorikClient-1.21.4-src-v1.3.6-target-tracking.zip"
+          test -f "$archive"
+          mkdir -p exported-legacy
+          unzip -q "$archive" -d exported-legacy
+          echo "Archive: $archive"
+          find exported-legacy -type f | head -80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy-target-source
+          path: exported-legacy/
+          if-no-files-found: error
+          retention-days: 7
