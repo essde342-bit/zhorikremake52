@@ -1,5 +1,5 @@
 name: Build ZhorikClient 1.21.4
-run-name: Build ZhorikClient v1.4.1 — TriggerBot target visuals
+run-name: Build ZhorikClient v1.4.2 — TriggerBot activation fix
 
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
             echo "Base source version: `$SOURCE_VERSION`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Apply TriggerBot-only ESP/HUD migration and remove KillAura
+      - name: Apply migration and TriggerBot default fix
         shell: bash
         run: |
           set -euo pipefail
@@ -84,18 +84,24 @@ jobs:
             echo "::error::Target ESP must not acquire its own target."
             exit 1
           fi
+
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/triggerbot-default-v142.patch"
+          grep -q 'storedConfigVersion < 2' src/main/java/dev/aether/panel/PanelConfig.java
+          grep -q 'config.version' src/main/java/dev/aether/panel/PanelConfig.java
           if ! grep -q '^mod_version=' gradle.properties; then
             echo "::error::mod_version was not found in gradle.properties."
             exit 1
           fi
-          sed -i 's/^mod_version=.*/mod_version=1.4.1/' gradle.properties
-          echo "BUILD_VERSION=1.4.1" >> "$GITHUB_ENV"
+          sed -i 's/^mod_version=.*/mod_version=1.4.2/' gradle.properties
+          echo "BUILD_VERSION=1.4.2" >> "$GITHUB_ENV"
           {
             echo "## Migration checks"
             echo "- KillAura class/settings/keybind references removed."
             echo "- Target ESP reads only TriggerBot's current target."
             echo "- Target HUD uses the client project's custom renderer."
-            echo "- Mod version stamped as 1.4.1."
+            echo "- TriggerBot is enabled by default, matching upstream Trigger-Bot."
+            echo "- Existing pre-v1.4.2 configs are migrated once; later user toggles are preserved."
+            echo "- Mod version stamped as 1.4.2."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
@@ -124,7 +130,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/patched-source"
           cp -a "$PROJECT_DIR"/. "$RUNNER_TEMP/patched-source"/
           rm -rf "$RUNNER_TEMP/patched-source/build" "$RUNNER_TEMP/patched-source/.gradle"
-          (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.1-src.zip" .)
+          (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.2-src.zip" .)
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
@@ -140,7 +146,7 @@ jobs:
       - name: Upload patched source ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: ZhorikClient-1.21.4-v1.4.1-src
-          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.1-src.zip
+          name: ZhorikClient-1.21.4-v1.4.2-src
+          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.2-src.zip
           if-no-files-found: error
           retention-days: 14
