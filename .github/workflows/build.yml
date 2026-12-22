@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "ZhorikClient-1.21.4-src-*.zip"
+      - "ZhorikClient-1.21.4-v*-src.zip"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -23,15 +24,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t SOURCE_ZIPS < <(find . -maxdepth 1 -type f -name 'ZhorikClient-1.21.4-src-*.zip' -printf '%f\n' | sort -V)
+          mapfile -t SOURCE_ZIPS < <(
+            find . -maxdepth 1 -type f \\( -name 'ZhorikClient-1.21.4-src-*.zip' -o -name 'ZhorikClient-1.21.4-v*-src.zip' \\) -printf '%f\\n' | sort -V
+          )
           if [ "${#SOURCE_ZIPS[@]}" -eq 0 ]; then
-            echo "::error::No ZhorikClient 1.21.4 source ZIP found in repository root."
+            echo "::error::No supported ZhorikClient 1.21.4 source ZIP found in repository root."
             exit 1
           fi
 
           ZIP_FILE="${SOURCE_ZIPS[-1]}"
-          VERSION="${ZIP_FILE#*src-}"
-          VERSION="${VERSION%.zip}"
+          if [[ "$ZIP_FILE" =~ ^ZhorikClient-1\\.21\\.4-src-(.+)\\.zip$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+          elif [[ "$ZIP_FILE" =~ ^ZhorikClient-1\\.21\\.4-v(.+)-src\\.zip$ ]]; then
+            VERSION="${BASH_REMATCH[1]}"
+          else
+            echo "::error::Unsupported source ZIP name: $ZIP_FILE"
+            exit 1
+          fi
+
           mkdir -p extracted
           unzip -q -o "$ZIP_FILE" -d extracted
 
