@@ -1,5 +1,5 @@
 name: Build ZhorikClient 1.21.4
-run-name: Build ZhorikClient from latest source ZIP
+run-name: Build ZhorikClient v1.4.1 — TriggerBot target visuals
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - "ZhorikClient-1.21.4-src-*.zip"
       - "ZhorikClient-1.21.4-v*-src.zip"
       - ".github/workflows/build.yml"
+      - ".github/migration/**"
   workflow_dispatch:
 
 permissions:
@@ -34,9 +35,9 @@ jobs:
 
           ZIP_FILE="${SOURCE_ZIPS[-1]}"
           if [[ "$ZIP_FILE" =~ ^ZhorikClient-1\.21\.4-src-(.+)\.zip$ ]]; then
-            VERSION="${BASH_REMATCH[1]}"
+            SOURCE_VERSION="${BASH_REMATCH[1]}"
           elif [[ "$ZIP_FILE" =~ ^ZhorikClient-1\.21\.4-v(.+)-src\.zip$ ]]; then
-            VERSION="${BASH_REMATCH[1]}"
+            SOURCE_VERSION="${BASH_REMATCH[1]}"
           else
             echo "::error::Unsupported source ZIP name: $ZIP_FILE"
             exit 1
@@ -44,7 +45,6 @@ jobs:
 
           mkdir -p extracted
           unzip -q -o "$ZIP_FILE" -d extracted
-
           BUILD_FILE="$(find extracted -type f -name build.gradle -print -quit)"
           if [ -z "$BUILD_FILE" ]; then
             echo "::error::No build.gradle found inside $ZIP_FILE."
@@ -53,12 +53,43 @@ jobs:
 
           PROJECT_DIR="$(dirname "$BUILD_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "BUILD_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Building $ZIP_FILE from $PROJECT_DIR"
+          echo "SOURCE_VERSION=$SOURCE_VERSION" >> "$GITHUB_ENV"
+          echo "Building source $ZIP_FILE from $PROJECT_DIR"
           {
-            echo "## ZhorikClient 1.21.4"
-            echo "Source archive: `$ZIP_FILE`"
-            echo "Project directory: `$PROJECT_DIR`"
+            echo "## ZhorikClient migration build"
+            echo "Base source archive: `$ZIP_FILE`"
+            echo "Base source version: `$SOURCE_VERSION`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply TriggerBot-only ESP/HUD migration and remove KillAura
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/migration"
+          cat \
+            .github/migration/v1.4.1.patch.part01 \
+            .github/migration/v1.4.1.patch.part02 \
+            .github/migration/v1.4.1.patch.part02a \
+            .github/migration/v1.4.1.patch.part03 \
+            | base64 --decode > "$RUNNER_TEMP/v1.4.1.patch.xz"
+          xz --test "$RUNNER_TEMP/v1.4.1.patch.xz"
+          xz --decompress --stdout "$RUNNER_TEMP/v1.4.1.patch.xz" > "$RUNNER_TEMP/v1.4.1.patch"
+          cd "$PROJECT_DIR"
+          patch --batch --forward -p1 < "$RUNNER_TEMP/v1.4.1.patch"
+          if grep -RInE 'KillAura|killaura|AURA_' src/main/java src/main/resources; then
+            echo "::error::KillAura references remain after migration."
+            exit 1
+          fi
+          if grep -nE 'findNearest|crosshairTarget' src/main/java/dev/aether/panel/combat/TargetEsp.java; then
+            echo "::error::Target ESP must not acquire its own target."
+            exit 1
+          fi
+          echo "BUILD_VERSION=1.4.1" >> "$GITHUB_ENV"
+          {
+            echo "## Migration checks"
+            echo "- KillAura class/settings/keybind references removed."
+            echo "- Target ESP reads only TriggerBot's current target."
+            echo "- Target HUD uses the client project's custom renderer."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
@@ -80,6 +111,14 @@ jobs:
           cd "$PROJECT_DIR"
           gradle --no-daemon clean build
 
+      - name: Package patched source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/patched-source"
+          cp -a "$PROJECT_DIR"/. "$RUNNER_TEMP/patched-source"/
+          (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.1-src.zip" .)
+
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
         with:
@@ -88,5 +127,13 @@ jobs:
             extracted/**/build/libs/*.jar
             !extracted/**/build/libs/*-sources.jar
             !extracted/**/build/libs/*-javadoc.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload patched source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhorikClient-1.21.4-v1.4.1-src
+          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.1-src.zip
           if-no-files-found: error
           retention-days: 14
