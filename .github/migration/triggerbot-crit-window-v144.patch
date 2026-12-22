@@ -1,0 +1,26 @@
+--- a/src/main/java/dev/aether/panel/combat/CombatChecks.java
++++ b/src/main/java/dev/aether/panel/combat/CombatChecks.java
+@@ -10,7 +10,9 @@
+         return player.fallDistance > 0.0f
+                 && !player.isOnGround()
+                 && !player.isClimbing()
+                 && !player.isTouchingWater()
+                 && !player.hasStatusEffect(StatusEffects.BLINDNESS)
+-                && !player.hasVehicle();
++                && !player.hasVehicle()
++                && !player.isSprinting()
++                && player.getVelocity().y <= 0.0D;
+     }
+ }
+--- a/src/main/java/dev/aether/panel/combat/TriggerBot.java
++++ b/src/main/java/dev/aether/panel/combat/TriggerBot.java
+@@ -99,9 +99,8 @@
+             mc.interactionManager.attackEntity(p, target);
+             p.swingHand(Hand.MAIN_HAND);
+         };
+-        if (s.onlyCrits) SprintState.attackWithoutSprint(p, swing);
+-        else swing.run();
++        swing.run();
+         TargetEsp.INSTANCE.onHit(target);
+         TargetHud.INSTANCE.onHit(target);
+     }
