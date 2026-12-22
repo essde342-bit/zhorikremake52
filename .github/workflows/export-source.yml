@@ -1,0 +1,31 @@
+name: Export source archive
+on:
+  push:
+    paths:
+      - ".github/workflows/export-source.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract newest source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find . -maxdepth 1 -type f -name 'ZhorikClient-1.21.4-v*-src.zip' | sort -V | tail -n 1)"
+          test -n "$archive"
+          mkdir -p exported-source
+          unzip -q "$archive" -d exported-source
+          echo "Archive: $archive"
+          find exported-source -maxdepth 3 -type f | head -40
+      - name: Upload extracted source
+        uses: actions/upload-artifact@v4
+        with:
+          name: exported-client-source
+          path: exported-source/
+          if-no-files-found: error
+          retention-days: 7
