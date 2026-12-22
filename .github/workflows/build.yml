@@ -96,7 +96,7 @@ jobs:
             exit 1
           fi
           sed -i 's/^mod_version=.*/mod_version=1.4.4/' gradle.properties
-          echo "BUILD_VERSION=1.4.3" >> "$GITHUB_ENV"
+          echo "BUILD_VERSION=1.4.4" >> "$GITHUB_ENV"
           {
             echo "## Migration checks"
             echo "- KillAura class/settings/keybind references removed."
@@ -104,7 +104,7 @@ jobs:
             echo "- Target HUD uses the client project's custom renderer."
             echo "- TriggerBot only-crits now follows the upstream descending, non-sprinting critical-hit window."
             echo "- Existing pre-v1.4.4 configs are migrated once; later user toggles are preserved."
-            echo "- Mod version stamped as 1.4.3."
+            echo "- Mod version stamped as 1.4.4."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
