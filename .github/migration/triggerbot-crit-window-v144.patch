@@ -1,8 +1,6 @@
 --- a/src/main/java/dev/aether/panel/combat/CombatChecks.java
 +++ b/src/main/java/dev/aether/panel/combat/CombatChecks.java
-@@ -10,7 +10,9 @@
-         return player.fallDistance > 0.0f
-                 && !player.isOnGround()
+@@ -13,6 +13,8 @@
                  && !player.isClimbing()
                  && !player.isTouchingWater()
                  && !player.hasStatusEffect(StatusEffects.BLINDNESS)
@@ -14,7 +12,7 @@
  }
 --- a/src/main/java/dev/aether/panel/combat/TriggerBot.java
 +++ b/src/main/java/dev/aether/panel/combat/TriggerBot.java
-@@ -99,9 +99,8 @@
+@@ -99,8 +99,7 @@
              mc.interactionManager.attackEntity(p, target);
              p.swingHand(Hand.MAIN_HAND);
          };
