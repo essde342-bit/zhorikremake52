@@ -1,0 +1,42 @@
+--- a/src/main/java/dev/aether/panel/PanelConfig.java
++++ b/src/main/java/dev/aether/panel/PanelConfig.java
+@@ -16,7 +16,7 @@
+     public static int accentIndex = 0;
+ 
+     // TriggerBot settings (the existing TriggerBot implementation remains untouched).
+-    public static boolean triggerBotEnabled = false;
++    public static boolean triggerBotEnabled = true;
+     public static boolean tbOnlyCrits = false;
+     public static boolean tbPauseEating = true;
+     public static double tbCooldown = 1.0;
+@@ -49,7 +49,12 @@
+         try (InputStream input = Files.newInputStream(FILE)) {
+             p.load(input);
+             accentIndex = clamp(parseInt(p.getProperty("ui.accent"), 0), 0, 5);
+-            triggerBotEnabled = getBoolean(p, "trigger.enabled", false);
++            int storedConfigVersion = parseInt(p.getProperty("config.version"), 0);
++            // v1.4.1 and earlier saved TriggerBot as disabled by default. Match the
++            // upstream Trigger-Bot default once, then preserve the user's own toggle.
++            triggerBotEnabled = storedConfigVersion < 2
++                    ? true
++                    : getBoolean(p, "trigger.enabled", true);
+             tbOnlyCrits = getBoolean(p, "trigger.only_crits", false);
+             tbPauseEating = getBoolean(p, "trigger.pause_eating", true);
+             tbCooldown = clamp(parseDouble(p.getProperty("trigger.cooldown"), 1.0), 0.5, 1.0);
+@@ -73,6 +78,7 @@
+ 
+     public static void save() {
+         Properties p = new Properties();
++        p.setProperty("config.version", "2");
+         p.setProperty("ui.accent", Integer.toString(clamp(accentIndex, 0, 5)));
+         p.setProperty("trigger.enabled", Boolean.toString(triggerBotEnabled));
+         p.setProperty("trigger.only_crits", Boolean.toString(tbOnlyCrits));
+@@ -103,7 +109,7 @@
+ 
+     public static void reset() {
+         accentIndex = 0;
+-        triggerBotEnabled = false;
++        triggerBotEnabled = true;
+         tbOnlyCrits = false;
+         tbPauseEating = true;
+         tbCooldown = 1.0;
