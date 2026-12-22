@@ -1,0 +1,36 @@
+--- a/src/main/java/dev/aether/panel/combat/TriggerBot.java
++++ b/src/main/java/dev/aether/panel/combat/TriggerBot.java
+@@ -14,7 +14,6 @@
+ import net.minecraft.util.Hand;
+ import net.minecraft.util.hit.EntityHitResult;
+ import net.minecraft.util.hit.HitResult;
+-import net.minecraft.world.World;
+ 
+ /**
+  * TriggerBot: attacks whatever the crosshair is on. It never rotates the camera and never moves
+@@ -56,10 +55,13 @@
+     public void onTick() {
+         MinecraftClient mc = MinecraftClient.getInstance();
+         ClientPlayerEntity p = mc.player;
+-        World w = mc.world;
+         current = null;
+ 
+-        if (!enabled || p == null || w == null || mc.interactionManager == null || mc.getNetworkHandler() == null) {
++        // Match the upstream port/minecraft-1.21.4 guard: interactionManager is
++        // the authoritative readiness check. Do not require a separate network
++        // handler lookup here (single-player/integrated-server transitions can
++        // briefly expose it as null even while the client interaction manager is ready).
++        if (!enabled || p == null || mc.world == null || mc.interactionManager == null) {
+             ticksOnTarget = 0;
+             return;
+         }
+@@ -89,7 +91,8 @@
+         }
+         if (s.weaponOnly && !holdingWeapon(p)) return;
+         if (ticksOnTarget <= s.delayTicks) return;
+-        if (p.getAttackCooldownProgress(0.5f) < s.cooldownThreshold) return;
++        // The upstream 1.21.4 Trigger-Bot samples at tick delta 0.0F.
++        if (p.getAttackCooldownProgress(0.0F) < s.cooldownThreshold) return;
+         if (s.onlyCrits && !CombatChecks.canCritNow(p)) return;
+ 
+         Runnable swing = () -> {
