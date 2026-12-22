@@ -1,0 +1,31 @@
+name: Export all source versions
+on:
+  push:
+    paths:
+      - ".github/workflows/export-all-sources.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source versions
+        run: |
+          set -euo pipefail
+          mkdir -p exported-versions
+          for archive in ZhorikClient-1.21.4-src-*.zip ZhorikClient-1.21.4-v*-src.zip; do
+            [ -f "$archive" ] || continue
+            version="$(basename "$archive" .zip)"
+            mkdir -p "exported-versions/$version"
+            unzip -q "$archive" -d "exported-versions/$version"
+            echo "Extracted $archive"
+          done
+          find exported-versions -type f | head -120
+      - uses: actions/upload-artifact@v4
+        with:
+          name: all-client-source-versions
+          path: exported-versions/
+          if-no-files-found: error
+          retention-days: 7
