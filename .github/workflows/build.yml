@@ -84,12 +84,18 @@ jobs:
             echo "::error::Target ESP must not acquire its own target."
             exit 1
           fi
+          if ! grep -q '^mod_version=' gradle.properties; then
+            echo "::error::mod_version was not found in gradle.properties."
+            exit 1
+          fi
+          sed -i 's/^mod_version=.*/mod_version=1.4.1/' gradle.properties
           echo "BUILD_VERSION=1.4.1" >> "$GITHUB_ENV"
           {
             echo "## Migration checks"
             echo "- KillAura class/settings/keybind references removed."
             echo "- Target ESP reads only TriggerBot's current target."
             echo "- Target HUD uses the client project's custom renderer."
+            echo "- Mod version stamped as 1.4.1."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
@@ -117,6 +123,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/patched-source"
           cp -a "$PROJECT_DIR"/. "$RUNNER_TEMP/patched-source"/
+          rm -rf "$RUNNER_TEMP/patched-source/build" "$RUNNER_TEMP/patched-source/.gradle"
           (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.1-src.zip" .)
 
       - name: Upload built JAR
