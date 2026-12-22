@@ -57,8 +57,8 @@ jobs:
           echo "Building source $ZIP_FILE from $PROJECT_DIR"
           {
             echo "## ZhorikClient migration build"
-            echo "Base source archive: `$ZIP_FILE`"
-            echo "Base source version: `$SOURCE_VERSION`"
+            echo 'Base source archive: `'"$ZIP_FILE"'`'
+            echo 'Base source version: `'"$SOURCE_VERSION"'`'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apply migration and TriggerBot default fix
@@ -118,10 +118,10 @@ jobs:
             echo "- Target HUD uses the client project's custom renderer."
             echo "- TriggerBot only-crits now follows the upstream descending, non-sprinting critical-hit window."
             echo "- Existing pre-v1.4.4 configs are migrated once; later user toggles are preserved."
-            echo "- Target ESP uses an interpolated bounding frame and rotating ring; repeated hits no longer restart its animation.
+            echo "- Target ESP uses an interpolated bounding frame and rotating ring; repeated hits no longer restart its animation."
             echo "- Config writes are atomic; stale HUD targets are cleared on world changes; panel hitboxes follow animated positions."
             echo "- Obsolete unused SprintState code removed."
-            echo "- Mod version stamped as 1.4.5.""
+            echo "- Mod version stamped as 1.4.5."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
