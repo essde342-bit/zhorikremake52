@@ -181,6 +181,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ZhorikClient-1.21.4-v1.4.6-src
-          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.5-src.zip
+          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.6-src.zip
           if-no-files-found: error
           retention-days: 14
