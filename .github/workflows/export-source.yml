@@ -29,3 +29,5 @@ jobs:
           path: exported-source/
           if-no-files-found: error
           retention-days: 7
+
+# Triggered once on the integration branch to expose the current source for migration review.
