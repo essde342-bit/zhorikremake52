@@ -1,9 +1,9 @@
 name: Build ZhorikClient 1.21.4
-run-name: Build ZhorikClient v1.4.4 — upstream TriggerBot 1.21.4 port
+run-name: Build ZhorikClient v1.4.6 — full Trigger-Bot feature migration
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**", "integrate/**"]
     paths:
       - "ZhorikClient-1.21.4-src-*.zip"
       - "ZhorikClient-1.21.4-v*-src.zip"
@@ -57,8 +57,8 @@ jobs:
           echo "Building source $ZIP_FILE from $PROJECT_DIR"
           {
             echo "## ZhorikClient migration build"
-            echo "Base source archive: `$ZIP_FILE`"
-            echo "Base source version: `$SOURCE_VERSION`"
+            echo 'Base source archive: `'"$ZIP_FILE"'`'
+            echo 'Base source version: `'"$SOURCE_VERSION"'`'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apply migration and TriggerBot default fix
@@ -88,6 +88,32 @@ jobs:
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/triggerbot-default-v142.patch"
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/triggerbot-port-1.21.4.patch"
           patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/triggerbot-crit-window-v144.patch"
+          cat \
+            "$GITHUB_WORKSPACE/.github/migration/targetesp-core-v145-gzip.part01.b64" \
+            "$GITHUB_WORKSPACE/.github/migration/targetesp-core-v145-gzip.part02.b64" \
+            "$GITHUB_WORKSPACE/.github/migration/targetesp-core-v145-gzip.part03.b64" \
+            | base64 --decode > "$RUNNER_TEMP/targetesp-core-v145.patch.gz"
+          gzip --test "$RUNNER_TEMP/targetesp-core-v145.patch.gz"
+          gzip --decompress --stdout "$RUNNER_TEMP/targetesp-core-v145.patch.gz" > "$RUNNER_TEMP/targetesp-core-v145.patch"
+          patch --batch --forward -p1 < "$RUNNER_TEMP/targetesp-core-v145.patch"
+
+          cat "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part01.b64" "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part02.b64" "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part03.b64" "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part04.b64" "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part05.b64" "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146.part06.b64" > "$RUNNER_TEMP/full-triggerbot-v146.patch.gz.b64"
+          base64 --decode "$RUNNER_TEMP/full-triggerbot-v146.patch.gz.b64" > "$RUNNER_TEMP/full-triggerbot-v146.patch.gz"
+          gzip --test "$RUNNER_TEMP/full-triggerbot-v146.patch.gz"
+          gzip --decompress --stdout "$RUNNER_TEMP/full-triggerbot-v146.patch.gz" > "$RUNNER_TEMP/full-triggerbot-v146.patch"
+          patch --batch --forward -p1 < "$RUNNER_TEMP/full-triggerbot-v146.patch"
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146-fix-01.patch"
+          find src -type f \( -name "*.orig" -o -name "*.rej" \) -delete
+          grep -q 'LightningESP.register' src/main/java/dev/aether/panel/AetherPanelClient.java
+          grep -q 'AIM_ASSIST' src/main/java/dev/aether/panel/gui/PanelFeature.java
+          grep -q 'ALT_MANAGER' src/main/java/dev/aether/panel/gui/PanelFeature.java
+          grep -q 'triggerbot.mixins.json' src/main/resources/fabric.mod.json
+          grep -q 'StandardCopyOption.ATOMIC_MOVE' src/main/java/dev/aether/panel/PanelConfig.java
+          grep -q 'drawBeam' src/main/java/dev/aether/panel/combat/TargetEsp.java
+          if grep -RIn 'SprintState' src/main/java; then
+            echo "::error::Obsolete SprintState implementation is still referenced."
+            exit 1
+          fi
           grep -q 'mc.world == null' src/main/java/dev/aether/panel/combat/TriggerBot.java
           grep -q 'storedConfigVersion < 2' src/main/java/dev/aether/panel/PanelConfig.java
           grep -q 'config.version' src/main/java/dev/aether/panel/PanelConfig.java
@@ -95,8 +121,8 @@ jobs:
             echo "::error::mod_version was not found in gradle.properties."
             exit 1
           fi
-          sed -i 's/^mod_version=.*/mod_version=1.4.4/' gradle.properties
-          echo "BUILD_VERSION=1.4.4" >> "$GITHUB_ENV"
+          sed -i 's/^mod_version=.*/mod_version=1.4.6/' gradle.properties
+          echo "BUILD_VERSION=1.4.6" >> "$GITHUB_ENV"
           {
             echo "## Migration checks"
             echo "- KillAura class/settings/keybind references removed."
@@ -104,7 +130,13 @@ jobs:
             echo "- Target HUD uses the client project's custom renderer."
             echo "- TriggerBot only-crits now follows the upstream descending, non-sprinting critical-hit window."
             echo "- Existing pre-v1.4.4 configs are migrated once; later user toggles are preserved."
-            echo "- Mod version stamped as 1.4.4."
+            echo "- Target ESP uses an interpolated bounding frame and rotating ring; repeated hits no longer restart its animation."
+            echo "- Config writes are atomic; stale HUD targets are cleared on world changes; panel hitboxes follow animated positions."
+            echo "- Obsolete unused SprintState code removed."
+            echo "- Aim Assist, Lightning ESP, Jump Circle, Fullbright, No Hurt Cam and Aspect Ratio migrated into Zhorik modules."
+            echo "- Optimization profiles, Adaptive FPS, Alt Manager, persistent settings and key bindings migrated."
+            echo "- Existing Zhorik GUI, Target ESP and Target HUD are preserved."
+            echo "- Mod version stamped as 1.4.6."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
@@ -133,7 +165,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/patched-source"
           cp -a "$PROJECT_DIR"/. "$RUNNER_TEMP/patched-source"/
           rm -rf "$RUNNER_TEMP/patched-source/build" "$RUNNER_TEMP/patched-source/.gradle"
-          (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.4-src.zip" .)
+          (cd "$RUNNER_TEMP/patched-source" && zip -qr "$RUNNER_TEMP/ZhorikClient-1.21.4-v1.4.6-src.zip" .)
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
@@ -149,7 +181,7 @@ jobs:
       - name: Upload patched source ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: ZhorikClient-1.21.4-v1.4.4-src
-          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.4-src.zip
+          name: ZhorikClient-1.21.4-v1.4.6-src
+          path: ${{ runner.temp }}/ZhorikClient-1.21.4-v1.4.6-src.zip
           if-no-files-found: error
           retention-days: 14

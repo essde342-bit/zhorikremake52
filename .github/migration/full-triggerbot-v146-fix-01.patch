@@ -1,0 +1,13 @@
+--- a/src/main/java/com/essde342/triggerbot/AltManager.java
++++ b/src/main/java/com/essde342/triggerbot/AltManager.java
+@@ -36,8 +36,8 @@ public final class AltManager {
+             while ((read = reader.read(buffer)) != -1) json.append(buffer, 0, read);
+             int cursor = 0;
+             while (cursor < json.length()) {
+-                int start = json.indexOf('"', cursor);
++                int start = json.indexOf("\"", cursor);
+                 if (start < 0) break;
+-                int end = json.indexOf('"', start + 1);
++                int end = json.indexOf("\"", start + 1);
+                 if (end < 0) break;
+                 String name = json.substring(start + 1, end);
