@@ -102,6 +102,7 @@ jobs:
           gzip --test "$RUNNER_TEMP/full-triggerbot-v146.patch.gz"
           gzip --decompress --stdout "$RUNNER_TEMP/full-triggerbot-v146.patch.gz" > "$RUNNER_TEMP/full-triggerbot-v146.patch"
           patch --batch --forward -p1 < "$RUNNER_TEMP/full-triggerbot-v146.patch"
+          patch --batch --forward -p1 < "$GITHUB_WORKSPACE/.github/migration/full-triggerbot-v146-fix-01.patch"
           grep -q 'LightningESP.register' src/main/java/dev/aether/panel/AetherPanelClient.java
           grep -q 'AIM_ASSIST' src/main/java/dev/aether/panel/gui/PanelFeature.java
           grep -q 'ALT_MANAGER' src/main/java/dev/aether/panel/gui/PanelFeature.java
